@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.ssr-temp/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log

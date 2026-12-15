@@ -1,0 +1,348 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Manrope', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-mono: 'Manrope', system-ui, sans-serif;
+  --font-cinzel: 'Manrope', system-ui, sans-serif;
+  --font-editorial: 'Cormorant Garamond', Georgia, serif;
+}
+
+/* ARTEFINO | THALTEJ — warm porcelain, obsidian & antique gold design system */
+
+::selection {
+  background: #b08d4f;
+  color: #0c0b09;
+}
+
+:root {
+  color-scheme: dark;
+  --af-bg: #0c0b09;
+  --af-surface: #15130f;
+  --af-gold: #b08d4f;
+  --af-gold-light: #e3cf9f;
+  --af-text: #f4efe6;
+  --af-muted: #a8a194;
+}
+
+/* Protect renders, plans & films from drag / iOS long-press save (text stays selectable) */
+img,
+picture,
+video,
+canvas {
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+
+/* Consistent, visible keyboard focus across every interactive element */
+:focus-visible {
+  outline: 2px solid #b08d4f;
+  outline-offset: 3px;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #b08d4f;
+  outline-offset: 1px;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+[id] {
+  scroll-margin-top: 96px;
+}
+
+html,
+body {
+  background-color: #0c0b09;
+  color: #f4efe6;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow-x: clip;
+  font-family: 'Manrope', system-ui, Arial, sans-serif;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+#root {
+  min-height: 100vh;
+  overflow-x: clip;
+}
+
+@layer base {
+  :root {
+    --color-canvas-main: #f6f2ea;
+    --color-canvas-white: #fffdf9;
+    --color-canvas-alt: #f1ece2;
+    --color-card-white: #fffdf9;
+    --color-border-light: #e6dfd0;
+    --color-border-subtle: #e6dfd0;
+
+    --color-text-primary: #14130f;
+    --color-text-secondary: #3b3a34;
+    --color-text-muted: #6b675f;
+    --color-text-light: #a9a49a;
+
+    --color-navy-primary: #121110;
+    --color-navy-deep: #1c1a17;
+    --color-gold-muted: #b08d4f;
+    --color-gold-light: #e3cf9f;
+    --color-gold-dark: #8f7038;
+  }
+
+  body {
+    font-family: 'Manrope', system-ui, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  button,
+  [role='button'],
+  summary {
+    touch-action: manipulation;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    letter-spacing: -0.01em;
+    color: #f4efe6;
+    font-variant-numeric: lining-nums tabular-nums;
+    font-feature-settings: "lnum" 1, "tnum" 1;
+  }
+}
+
+/* Reference Typography Helpers */
+.font-serif,
+.font-serif-brand,
+.font-editorial {
+  font-family: 'Cormorant Garamond', Georgia, serif !important;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "lnum" 1, "tnum" 1;
+}
+
+.font-sans,
+.font-cinzel,
+.font-mono {
+  font-family: 'Manrope', system-ui, Arial, sans-serif !important;
+}
+
+@keyframes marqueeScroll {
+  0% {
+    transform: translateX(0);
+  }
+
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: inline-flex;
+  white-space: nowrap;
+  will-change: transform;
+  animation: marqueeScroll 32s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee {
+    animation: none;
+  }
+}
+
+/* Refined Luxury Scrollbar */
+html {
+  scrollbar-color: #4a3f2c #0c0b09;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0c0b09;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #4a3f2c;
+  border-radius: 8px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #b08d4f;
+}
+
+/* ───────────────────────── Immersive 3D design layer ───────────────────────── */
+
+/* Gold gradient on editorial accent words (h1/h2 <em>) */
+h1 em,
+h2 em,
+.af-gradient-text {
+  background: linear-gradient(100deg, #f3e2b6 0%, #d4b06a 38%, #b08d4f 62%, #f0dcaa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  padding-right: 0.06em;
+}
+
+/* Glow on primary gold CTAs */
+a.bg-\[\#b08d4f\],
+button.bg-\[\#b08d4f\] {
+  box-shadow: 0 14px 34px -14px rgba(212, 176, 106, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+/* Cards and panels: soft depth + top light edge */
+.bg-\[\#15130f\] {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 40%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 24px 60px -36px rgba(0, 0, 0, 0.9);
+}
+
+@layer components {
+.af-glass {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.025));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 30px 80px -40px rgba(0, 0, 0, 0.9);
+}
+}
+
+/* Floating ambient light orbs */
+@keyframes afDrift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(6vw, -4vh, 0) scale(1.15); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
+}
+
+.af-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(80px);
+  animation: afDrift 22s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Perspective grid floor */
+.af-grid-floor {
+  position: absolute;
+  left: -50%;
+  right: -50%;
+  bottom: -10%;
+  height: 70%;
+  background-image:
+    linear-gradient(rgba(227, 207, 159, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(227, 207, 159, 0.12) 1px, transparent 1px);
+  background-size: 64px 64px;
+  transform: perspective(600px) rotateX(62deg);
+  transform-origin: center bottom;
+  -webkit-mask-image: linear-gradient(to top, black 0%, transparent 85%);
+  mask-image: linear-gradient(to top, black 0%, transparent 85%);
+}
+
+/* Film grain */
+.af-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.06;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* Form controls on dark surfaces */
+select option {
+  background: #15130f;
+  color: #f4efe6;
+}
+
+input[type='date']::-webkit-calendar-picker-indicator {
+  filter: invert(0.85) sepia(0.4);
+}
+
+/* Luxury Architectural Animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Modal Stacking Architecture & Isolated Viewport Overlay */
+#modal-root {
+  position: relative;
+  z-index: 99999;
+}
+
+.modal-backdrop-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  z-index: 99999;
+  background-color: rgba(5, 5, 4, 0.85);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem 1rem;
+  box-sizing: border-box;
+  animation: modalOverlayFade 0.22s ease-out forwards;
+}
+
+@media (min-width: 640px) {
+  .modal-backdrop-overlay {
+    padding: 2.5rem 1.5rem;
+  }
+}
+
+@keyframes modalOverlayFade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* Tilt glare shows on hover (fine pointers only) */
+@media (hover: hover) and (pointer: fine) {
+  *:hover > .hover-parent-glare {
+    opacity: 1;
+  }
+}
