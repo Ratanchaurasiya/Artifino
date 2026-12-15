@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "unicorn", "import"],
+  "env": { "browser": true, "es2024": true, "node": true },
+  "ignorePatterns": ["node_modules", "dist", ".ssr-temp", "public"],
+  "rules": {
+    "react/jsx-key": "error",
+    "react/no-danger": "warn",
+    "no-unused-vars": "warn"
+  }
+}

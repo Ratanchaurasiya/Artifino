@@ -1,0 +1,455 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  ArrowLeft,
+  Calendar,
+  Download,
+  FileText,
+  Mail,
+  MessageCircle,
+  Phone,
+  RefreshCw,
+  Search,
+  Trash2,
+  Users,
+} from 'lucide-react';
+import Breadcrumbs from '../components/ui/breadcrumbs';
+import { PROJECT_INFO } from '../data/artefino.data';
+import {
+  deleteBrochureEnquiryRecord,
+  deleteSiteVisitRecord,
+  downloadRecordsCsv,
+  listBrochureEnquiryRecords,
+  listSiteVisitRecords,
+} from '../services/enquiry.service';
+
+const TAB_CONFIG = {
+  visits: {
+    id: 'visits',
+    label: 'Site Visits',
+    csvFilename: 'artefino-thaltej-site-visits.csv',
+  },
+  enquiries: {
+    id: 'enquiries',
+    label: 'Dossier Enquiries',
+    csvFilename: 'artefino-thaltej-enquiries.csv',
+  },
+};
+
+function formatTimestamp(value) {
+  if (!value) return '—';
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return String(value);
+  return parsed.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function getRecordProject(item, activeTab) {
+  if (activeTab === 'visits') {
+    return item.project || 'ARTEFINO | THALTEJ';
+  }
+  return item.projectName || item.project || 'ARTEFINO | THALTEJ';
+}
+
+function getRecordPreference(item, activeTab) {
+  if (activeTab === 'visits') {
+    const parts = [item.bhk, item.budget].filter(Boolean);
+    return parts.length ? parts.join(' · ') : '—';
+  }
+  const parts = [item.interestedIn, item.budget].filter(Boolean);
+  return parts.length ? parts.join(' · ') : item.brochureName || '—';
+}
+
+function getRecordDate(item, activeTab) {
+  if (activeTab === 'visits') {
+    return item.visitDate || formatTimestamp(item.createdAt || item.ts);
+  }
+  return formatTimestamp(item.submittedAt || item.ts);
+}
+
+function buildWhatsAppUrl(item, activeTab) {
+  const digits = String(item.mobile || '').replace(/\D/g, '');
+  if (!digits) return null;
+  const phone = digits.length === 10 ? `91${digits}` : digits;
+  const greeting =
+    activeTab === 'visits'
+      ? `Namaste ${item.fullName || 'Guest'}, thank you for scheduling a site visit for ARTEFINO | THALTEJ (Ref: ${item.referenceId || ''}). How may we assist you today?`
+      : `Namaste ${item.fullName || 'Guest'}, thank you for enquiring about ARTEFINO | THALTEJ (Ref: ${item.referenceId || ''}). Would you like to schedule a sample house visit?`;
+  return `https://wa.me/${phone}?text=${encodeURIComponent(greeting)}`;
+}
+
+export default function LogsPage({ onShowToast }) {
+  const [activeTab, setActiveTab] = useState('visits');
+  const [visits, setVisits] = useState([]);
+  const [enquiries, setEnquiries] = useState([]);
+  const [confirmRef, setConfirmRef] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [projectFilter, setProjectFilter] = useState('all');
+
+  const refreshLogs = useCallback(() => {
+    setVisits(listSiteVisitRecords());
+    setEnquiries(listBrochureEnquiryRecords());
+  }, []);
+
+  // localStorage is only available after mount (pages are pre-rendered at build time)
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
+    refreshLogs();
+  }, [refreshLogs]);
+
+  const currentItems = activeTab === 'visits' ? visits : enquiries;
+
+  const filteredItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return currentItems.filter((item) => {
+      const projectName = getRecordProject(item, activeTab);
+      if (projectFilter === 'artefino' && !projectName.toLowerCase().includes('artefino')) {
+        return false;
+      }
+      if (!q) return true;
+      const haystack = [
+        item.referenceId,
+        item.fullName,
+        item.mobile,
+        item.email,
+        item.bhk,
+        item.interestedIn,
+        item.budget,
+        item.visitDate,
+        item.message,
+        projectName,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [currentItems, activeTab, projectFilter, searchQuery]);
+
+  const artefinoLeadsCount = useMemo(() => {
+    const all = [...visits, ...enquiries];
+    return all.filter((item) => {
+      const name = String(item.project || item.projectName || '').toLowerCase();
+      return name.includes('artefino');
+    }).length;
+  }, [visits, enquiries]);
+
+  const handleExportCsv = () => {
+    const cfg = TAB_CONFIG[activeTab];
+    downloadRecordsCsv(filteredItems, activeTab, cfg.csvFilename);
+    onShowToast?.(`Exported ${filteredItems.length} ${cfg.label} rows to CSV.`, 'success');
+  };
+
+  const handleDelete = (referenceId) => {
+    if (!referenceId) return;
+    if (confirmRef !== referenceId) {
+      setConfirmRef(referenceId);
+      return;
+    }
+
+    if (activeTab === 'visits') {
+      setVisits(deleteSiteVisitRecord(referenceId));
+    } else {
+      setEnquiries(deleteBrochureEnquiryRecord(referenceId));
+    }
+    setConfirmRef(null);
+    onShowToast?.(`Deleted entry ${referenceId}.`, 'success');
+  };
+
+  const statCards = [
+    {
+      label: 'Site Visit Bookings',
+      value: visits.length,
+      icon: Calendar,
+      accent: 'text-[#f4efe6]',
+    },
+    {
+      label: 'Brochure Enquiries',
+      value: enquiries.length,
+      icon: FileText,
+      accent: 'text-[#f4efe6]',
+    },
+    {
+      label: `${PROJECT_INFO.name} Leads`,
+      value: artefinoLeadsCount,
+      icon: Users,
+      accent: 'text-[#d9bf86]',
+    },
+    {
+      label: 'Filtered Records',
+      value: filteredItems.length,
+      icon: Search,
+      accent: 'text-[#f4efe6]',
+    },
+  ];
+
+  return (
+    <section className="min-h-screen bg-transparent pt-28 sm:pt-32 pb-20">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Top Header */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-white/10">
+          <div className="space-y-3">
+            <Breadcrumbs items={[{ label: 'Enquiry & Visit Logs' }]} />
+            <div>
+              <Link
+                to="/"
+                className="inline-flex items-center gap-2 text-xs tracking-[0.18em] uppercase text-[#d9bf86] hover:text-[#f4efe6] font-semibold mb-2 transition-colors"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                Back to Website
+              </Link>
+            </div>
+            <p className="text-[11px] tracking-[0.26em] uppercase text-[#d9bf86] font-semibold">
+              {PROJECT_INFO.name} · Static Browser Records
+            </p>
+            <h1 className="font-serif text-3xl sm:text-4xl text-[#f4efe6] mt-1">
+              Enquiry &amp; Site Visit Logs
+            </h1>
+            <p className="text-sm text-[#d6cfc1] mt-2 max-w-2xl">
+              Review, search, export CSV, and manage site visit bookings and brochure download enquiries saved in this browser.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={refreshLogs}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#15130f] border border-white/10 text-xs font-semibold tracking-[0.12em] uppercase text-[#f4efe6] hover:border-[#b08d4f] transition-colors shadow-xs cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              Refresh
+            </button>
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#e3cf9f] text-[#0c0b09] text-xs font-semibold tracking-[0.12em] uppercase hover:bg-[#f0dfb4] transition-colors shadow-xs cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 text-[#e3cf9f]" />
+              Export CSV
+            </button>
+          </div>
+        </div>
+
+        {/* Summary Metrics */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-8">
+          {statCards.map((card) => {
+            const IconComponent = card.icon;
+            return (
+              <div
+                key={card.label}
+                className="bg-[#15130f] rounded-[18px] border border-white/10 p-5 shadow-xs flex items-center justify-between"
+              >
+                <div>
+                  <p className="text-[11px] tracking-[0.16em] uppercase text-[#a8a194] font-semibold">
+                    {card.label}
+                  </p>
+                  <p className={`font-serif text-3xl mt-1.5 ${card.accent}`}>{card.value}</p>
+                </div>
+                <div className="w-11 h-11 rounded-xl bg-[#b08d4f]/15 border border-white/10 flex items-center justify-center">
+                  <IconComponent className="w-5 h-5 text-[#d9bf86]" />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Controls: Tabs + Search + Project Filter */}
+        <div className="mt-8 bg-[#15130f] rounded-[18px] border border-white/10 p-4 sm:p-5 shadow-xs">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="inline-flex p-1 rounded-xl bg-[#0c0b09] border border-white/10 self-start">
+              {Object.values(TAB_CONFIG).map((tab) => {
+                const count = tab.id === 'visits' ? visits.length : enquiries.length;
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(tab.id);
+                      setConfirmRef(null);
+                    }}
+                    className={`px-4 py-2 rounded-lg text-xs font-semibold tracking-[0.1em] uppercase transition-all cursor-pointer flex items-center gap-2 ${
+                      active
+                        ? 'bg-[#e3cf9f] text-[#0c0b09] shadow-xs'
+                        : 'text-[#d6cfc1] hover:text-[#f4efe6]'
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[10px] ${
+                        active ? 'bg-[#b08d4f] text-[#0c0b09]' : 'bg-white/[0.08] text-[#f4efe6]'
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1 lg:max-w-xl justify-end">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-[#a8a194] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search name, phone, email, reference ID..."
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-sm text-[#f4efe6] placeholder:text-[#a8a194]/70 focus:outline-none focus:border-[#b08d4f]"
+                />
+              </div>
+
+              <select
+                aria-label="Filter by project"
+                value={projectFilter}
+                onChange={(e) => setProjectFilter(e.target.value)}
+                className="px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs font-semibold uppercase tracking-[0.08em] text-[#f4efe6] focus:outline-none focus:border-[#b08d4f] cursor-pointer"
+              >
+                <option value="all">All Projects</option>
+                <option value="artefino">ARTEFINO | THALTEJ Only</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="mt-5 overflow-x-auto">
+            {filteredItems.length === 0 ? (
+              <div className="py-16 text-center">
+                <p className="font-serif text-xl text-[#f4efe6]">No matching log records found</p>
+                <p className="text-xs text-[#a8a194] mt-1">
+                  {searchQuery || projectFilter !== 'all'
+                    ? 'Try clearing your search or project filter.'
+                    : `Submit a ${activeTab === 'visits' ? 'site visit booking' : 'brochure enquiry'} on the site to see it logged here.`}
+                </p>
+              </div>
+            ) : (
+              <table className="w-full text-left border-collapse min-w-[820px]">
+                <thead>
+                  <tr className="border-b border-white/10 text-[10px] tracking-[0.18em] uppercase text-[#a8a194]">
+                    <th className="py-3 px-3 font-semibold">Ref &amp; Project</th>
+                    <th className="py-3 px-3 font-semibold">Visitor / Lead</th>
+                    <th className="py-3 px-3 font-semibold">Unit / Budget</th>
+                    <th className="py-3 px-3 font-semibold">
+                      {activeTab === 'visits' ? 'Visit Date' : 'Submitted'}
+                    </th>
+                    <th className="py-3 px-3 font-semibold">Notes</th>
+                    <th className="py-3 px-3 font-semibold text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.07] text-sm">
+                  {filteredItems.map((item, idx) => {
+                    const refId = item.referenceId || `row-${idx}`;
+                    const projectName = getRecordProject(item, activeTab);
+                    const isArtefino = projectName.toLowerCase().includes('artefino');
+                    const whatsappUrl = buildWhatsAppUrl(item, activeTab);
+                    const isConfirming = confirmRef === item.referenceId;
+
+                    return (
+                      <tr key={refId} className="hover:bg-white/[0.07] transition-colors align-top">
+                        <td className="py-4 px-3">
+                          <div className="font-mono text-xs font-semibold text-[#f4efe6]">
+                            {item.referenceId || '—'}
+                          </div>
+                          <span
+                            className={`inline-block mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-[0.08em] uppercase ${
+                              isArtefino
+                                ? 'bg-[#b08d4f]/15 text-[#d9bf86]'
+                                : 'bg-[#0c0b09] text-[#a8a194]'
+                            }`}
+                          >
+                            {projectName}
+                          </span>
+                        </td>
+
+                        <td className="py-4 px-3">
+                          <div className="font-semibold text-[#f4efe6]">
+                            {item.fullName || 'Unnamed Lead'}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-3 mt-1 text-xs text-[#d6cfc1]">
+                            {item.mobile && (
+                              <a
+                                href={`tel:${item.mobile}`}
+                                className="inline-flex items-center gap-1 hover:text-[#f4efe6]"
+                              >
+                                <Phone className="w-3 h-3 text-[#b08d4f]" />
+                                {item.mobile}
+                              </a>
+                            )}
+                            {item.email && (
+                              <a
+                                href={`mailto:${item.email}`}
+                                className="inline-flex items-center gap-1 hover:text-[#f4efe6]"
+                              >
+                                <Mail className="w-3 h-3 text-[#b08d4f]" />
+                                {item.email}
+                              </a>
+                            )}
+                          </div>
+                        </td>
+
+                        <td className="py-4 px-3 text-xs text-[#f4efe6] font-medium">
+                          {getRecordPreference(item, activeTab)}
+                        </td>
+
+                        <td className="py-4 px-3 text-xs text-[#d6cfc1]">
+                          <div>{getRecordDate(item, activeTab)}</div>
+                          {activeTab === 'visits' && item.createdAt && (
+                            <div className="text-[11px] text-[#a8a194] mt-1">
+                              Logged: {formatTimestamp(item.createdAt)}
+                            </div>
+                          )}
+                        </td>
+
+                        <td className="py-4 px-3 text-xs text-[#d6cfc1] max-w-xs">
+                          <p className="line-clamp-3 break-words">{item.message || '—'}</p>
+                        </td>
+
+                        <td className="py-4 px-3">
+                          <div className="flex items-center justify-end gap-2">
+                            {whatsappUrl && (
+                              <a
+                                href={whatsappUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title="Message on WhatsApp"
+                                className="p-2 rounded-lg border border-white/10 text-emerald-700 hover:bg-emerald-50 transition-colors"
+                              >
+                                <MessageCircle className="w-3.5 h-3.5" />
+                              </a>
+                            )}
+
+                            {item.referenceId && (
+                              <button
+                                type="button"
+                                onClick={() => handleDelete(item.referenceId)}
+                                onBlur={() => {
+                                  if (isConfirming) setConfirmRef(null);
+                                }}
+                                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer ${
+                                  isConfirming
+                                    ? 'bg-red-600 border-red-600 text-white hover:bg-red-700'
+                                    : 'border-white/10 text-[#a8a194] hover:border-red-300 hover:text-red-600'
+                                }`}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                {isConfirming ? 'Confirm' : 'Delete'}
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
